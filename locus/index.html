@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#030208">
+  <meta name="description" content="Locus — локальный AI-мессенджер без облака">
+  <title>Locus — локальный AI</title>
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ TOAST ============ -->
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- ===================================================
+       ЭКРАН 1 — ГЛАВНАЯ (Чаты)
+       =================================================== -->
+  <section id="screen-home" class="screen">
+    <header class="topbar">
+      <div>
+        <div class="ttl">Locus</div>
+        <div class="sub"><span class="dot"></span><span id="home-status-sub">локально • без облака</span></div>
+      </div>
+      <div class="topbar-actions">
+        <button class="ib" data-action="open-inference" aria-label="Инференс" style="color:var(--lime)">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>
+            <line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/>
+            <line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/>
+            <line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/>
+            <line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/>
+          </svg>
+        </button>
+        <button class="ib" data-action="open-history" aria-label="История">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>
+          </svg>
+        </button>
+        <button class="ib acc" data-action="new-chat" aria-label="Новый чат">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+        </button>
+        <button class="ib" data-action="show-tab" data-tab="profile" aria-label="Профиль">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="pane">
+      <!-- Карточка активной модели (заполняет shell.js) -->
+      <button class="ai-status-card" id="ai-status-card" data-action="open-chat" data-chat="main">
+        <div class="ai-pulsar-wrap"><canvas id="pulsar-home"></canvas></div>
+        <div class="ai-status-info">
+          <div class="ai-status-name" id="home-active-model">—</div>
+          <div class="ai-status-sub">
+            <span class="dot"></span>
+            <span id="home-mode-line">—</span>
+          </div>
+        </div>
+      </button>
+
+      <!-- Быстрые действия -->
+      <div class="quick-row">
+        <button class="quick-chip mem" data-action="open-memory">
+          <div class="qci">🧠</div>
+          <div>
+            <div class="quick-chip-title">Память</div>
+            <div class="quick-chip-sub" id="home-mem-count">—</div>
+          </div>
+        </button>
+        <button class="quick-chip" data-action="open-inference">
+          <div class="qci lime">⚡</div>
+          <div>
+            <div class="quick-chip-title">Инференс</div>
+            <div class="quick-chip-sub" id="quick-infer-mode">—</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Поиск -->
+      <label class="search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="text" id="chat-search" placeholder="Поиск чатов, личностей, файлов...">
+      </label>
+
+      <!-- Список чатов (рендерит shell.js) -->
+      <div id="chat-list" class="chat-list"></div>
+
+      <!-- Быстрый запуск -->
+      <div class="card glow">
+        <div class="ct">Быстрый запуск</div>
+        <div class="grid2">
+          <button class="pill" data-action="new-model">＋ Модель</button>
+          <button class="pill em" data-action="open-personality" data-id="new">＋ Личность</button>
+        </div>
+        <button class="pill vi" data-action="show-tab" data-tab="settings">⚙ Настройки</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================
+       ЭКРАН 2 — ЧАТ
+       =================================================== -->
+  <section id="screen-chat" class="screen hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="ib" data-action="show-tab" data-tab="home" aria-label="Назад">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </button>
+        <div class="ai-avatar"><canvas id="pulsar-chat"></canvas></div>
+        <div class="topbar-title-block">
+          <div class="ttl ellipsis" id="chat-header-name">—</div>
+          <div class="sub" style="font-size:10px">
+            <span class="dot"></span>
+            <span id="chat-header-mode">—</span>
+          </div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="ib" data-action="open-inference" aria-label="Инференс" style="color:var(--lime)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>
+            <line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/>
+            <line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/>
+            <line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/>
+            <line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/>
+          </svg>
+        </button>
+        <button class="ib" data-action="open-memory" aria-label="Память" style="color:var(--amber)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M12 2a4 4 0 0 0-4 4v2a3 3 0 0 0 0 6v2a4 4 0 0 0 8 0v-2a3 3 0 0 0 0-6V6a4 4 0 0 0-4-4z"/>
+          </svg>
+        </button>
+        <button class="ib" data-action="open-chat-sheet" aria-label="Настройки чата" style="color:var(--cyan)">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="chat-stream" class="stream"></main>
+
+    <footer class="footer">
+      <div class="input-cap">
+        <button class="attach-btn" data-action="attach" aria-label="Вложения">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+          </svg>
+        </button>
+        <input id="text-input" type="text" placeholder="Сообщение..." autocomplete="off">
+        <button class="send-btn" id="btn-send" data-action="send-chat" aria-label="Отправить">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+      </div>
+    </footer>
+  </section>
+
+  <!-- ===================================================
+       ЭКРАН 3 — КОЛЛАЙДЕР
+       =================================================== -->
+  <section id="screen-group" class="screen hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="ib" data-action="show-tab" data-tab="home" aria-label="Назад">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </button>
+        <div class="topbar-title-block">
+          <div class="ttl">Коллайдер</div>
+          <div class="sub" style="font-size:10px">
+            <span class="dot"></span>
+            <span id="grp-status-line">—</span>
+          </div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="ib" data-action="open-inference" aria-label="Инференс" style="color:var(--lime)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>
+            <line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/>
+            <line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/>
+            <line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/>
+            <line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/>
+          </svg>
+        </button>
+        <button class="ib" data-action="open-memory" aria-label="Память группы" style="color:var(--amber)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M12 2a4 4 0 0 0-4 4v2a3 3 0 0 0 0 6v2a4 4 0 0 0 8 0v-2a3 3 0 0 0 0-6V6a4 4 0 0 0-4-4z"/>
+          </svg>
+        </button>
+        <button class="ib" data-action="open-chat-sheet" aria-label="Настройки" style="color:var(--cyan)">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="group-header">
+      <div class="group-members" id="group-members"></div>
+      <div class="group-toolbar">
+        <div class="grp-status"><span class="dot"></span><span id="grp-state">idle</span></div>
+        <div class="grp-btns">
+          <button class="grp-mini-btn go" id="grp-start" data-action="start-round">▶ Старт</button>
+          <button class="grp-mini-btn stop hidden" id="grp-stop" data-action="stop-round">■ Стоп</button>
+        </div>
+      </div>
+    </div>
+
+    <main id="group-stream" class="stream"></main>
+
+    <footer class="footer">
+      <div class="input-cap">
+        <button class="attach-btn" data-action="attach" aria-label="Вложения">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+          </svg>
+        </button>
+        <input id="group-input" type="text" placeholder="Сказать всем моделям..." autocomplete="off">
+        <button class="send-btn" id="btn-group-send" data-action="send-group" aria-label="Отправить">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+      </div>
+    </footer>
+  </section>
+
+  <!-- ===================================================
+       ЭКРАН 4 — ЛИЧНОСТИ
+       =================================================== -->
+  <section id="screen-profile" class="screen hidden">
+    <header class="topbar">
+      <div>
+        <div class="ttl">Личности</div>
+        <div class="sub"><span id="profile-sub">контекст, память, параметры</span></div>
+      </div>
+      <div class="topbar-actions">
+        <button class="ib" data-action="open-memory" aria-label="Память" style="color:var(--amber)">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M12 2a4 4 0 0 0-4 4v2a3 3 0 0 0 0 6v2a4 4 0 0 0 8 0v-2a3 3 0 0 0 0-6V6a4 4 0 0 0-4-4z"/>
+          </svg>
+        </button>
+        <button class="ib acc" data-action="open-personality" data-id="new" aria-label="Создать личность">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="pane">
+      <!-- Профиль пользователя (заполняет shell.js) -->
+      <div class="card profile-hero" id="profile-hero">
+        <div class="av xl a1" id="profile-avatar">—</div>
+        <div class="profile-hero-name" id="profile-name">—</div>
+        <div class="profile-hero-sub mono" id="profile-id">—</div>
+        <div class="profile-hero-tags" id="profile-tags"></div>
+      </div>
+
+      <div class="ct">Личности</div>
+
+      <!-- Список личностей (рендерит shell.js) -->
+      <div id="personality-list" class="personality-list"></div>
+
+      <button class="pill vi" data-action="open-personality" data-id="new">＋ Создать личность</button>
+    </div>
+  </section>
+
+  <!-- ===================================================
+       ЭКРАН 5 — ДЕТАЛИ ЛИЧНОСТИ
+       =================================================== -->
+  <section id="screen-personality" class="screen hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="ib" data-action="show-tab" data-tab="profile" aria-label="Назад">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </button>
+        <div class="ttl" id="per-head-title">Личность</div>
+      </div>
+      <button class="ib" data-action="save-personality" aria-label="Сохранить" style="color:var(--cyan)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+      </button>
+    </header>
+
+    <div class="pane no-pad-top">
+      <div class="per-hero">
+        <div class="per-pulsar" id="per-pulsar-wrap"><canvas id="pulsar-personality"></canvas></div>
+        <div class="per-name" id="per-name-display">—</div>
+        <div class="per-role" id="per-role-display">—</div>
+      </div>
+
+      <div class="card">
+        <div class="ct">Идентификация</div>
+        <label class="field-label">
+          <span>Имя личности</span>
+          <input class="field-input" id="per-name-input" type="text" maxlength="32" placeholder="Например: Аналитик">
+        </label>
+        <label class="field-label">
+          <span>Роль / краткое описание</span>
+          <input class="field-input" id="per-role-input" type="text" maxlength="80" placeholder="Например: строгий, структурный">
+        </label>
+        <label class="field-label">
+          <span>Модель</span>
+          <select class="field-select" id="per-model"></select>
+        </label>
+      </div>
+
+      <div class="card">
+        <div class="ct">Промпт-пресеты</div>
+        <div class="hint">Готовые шаблоны поведения. Нажмите — промпт подставится в поле ниже.</div>
+        <div class="preset-chips" id="preset-chips"></div>
+        <div class="ct" style="margin-top:8px">Системный промпт</div>
+        <textarea class="field-textarea" id="per-system" style="height:120px" placeholder="Опиши поведение и роль личности..."></textarea>
+        <button class="pill vi" data-action="save-custom-preset">💾 Сохранить как свой пресет</button>
+      </div>
+
+      <div class="card glow">
+        <div class="ct">Параметры генерации</div>
+        <div class="row">
+          <div class="row-head"><span>Temperature</span><span class="val" id="per-temp-val">0.40</span></div>
+          <input type="range" id="per-temp" min="0" max="1.5" step="0.05" value="0.4">
+        </div>
+        <div class="row">
+          <div class="row-head"><span>Top-P</span><span class="val" id="per-topp-val">0.90</span></div>
+          <input type="range" id="per-topp" min="0" max="1" step="0.05" value="0.9">
+        </div>
+        <div class="row">
+          <div class="row-head"><span>Top-K</span><span class="val" id="per-topk-val">40</span></div>
+          <input type="range" id="per-topk" min="1" max="100" step="1" value="40">
+        </div>
+        <div class="row">
+          <div class="row-head"><span>Контекст (tok)</span><span class="val" id="per-ctx-val">4096</span></div>
+          <input type="range" id="per-ctx" min="512" max="16384" step="512" value="4096">
+        </div>
+        <div class="row">
+          <div class="row-head"><span>Repeat penalty</span><span class="val" id="per-rep-val">1.10</span></div>
+          <input type="range" id="per-rep" min="1" max="1.5" step="0.01" value="1.1">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="ct">Память, доступная личности</div>
+        <div id="per-mem-preview" class="mem-preview"></div>
+        <button class="pill" data-action="open-memory">🧠 Управлять памятью</button>
+      </div>
+
+      <div class="card">
+        <button class="pill dg" data-action="delete-personality">🗑 Удалить личность</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================
+       ЭКРАН 6 — НАСТРОЙКИ
+       =================================================== -->
+  <section id="screen-settings" class="screen hidden">
+    <header class="topbar">
+      <div>
+        <div class="ttl">Настройки</div>
+        <div class="sub"><span>модели, агенты, производительность</span></div>
+      </div>
+    </header>
+
+    <div class="pane">
+      <div class="card">
+        <div class="ct">Установленные модели</div>
+        <div id="models-list" class="models-list"></div>
+        <button class="pill" data-action="load-model">＋ Загрузить GGUF</button>
+      </div>
+
+      <div class="card">
+        <div class="ct">Мультиагентная команда</div>
+        <div id="agents-list" class="agents-list"></div>
+      </div>
+
+      <div class="card glow">
+        <div class="ct">Устройство инференса</div>
+        <div class="grid2">
+          <button class="choice" id="set-btn-gpu" data-action="set-device" data-dev="gpu">
+            <b style="color:var(--cyan)">🎮 GPU</b>
+            <small>Максимум скорости</small>
+          </button>
+          <button class="choice" id="set-btn-cpu" data-action="set-device" data-dev="cpu">
+            <b style="color:var(--amber)">🔋 CPU</b>
+            <small>Совместимость</small>
+          </button>
+        </div>
+        <button class="pill" data-action="open-inference">⚡ Настроить инференс</button>
+      </div>
+
+      <div class="card">
+        <div class="ct">Хранилище и приватность</div>
+        <div class="model-item"><span>История</span><span class="mono lime-10">OPFS</span></div>
+        <div class="model-item"><span>Память</span><span class="mono lime-10">OPFS</span></div>
+        <div class="model-item"><span>Сеть</span><span class="mono lime-10">0 запросов</span></div>
+        <button class="pill" data-action="export-history">📦 Экспорт (JSONL)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================
+       ЭКРАН 7 — ИНФЕРЕНС
+       =================================================== -->
+  <section id="screen-inference" class="screen hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="ib" data-action="show-tab" data-tab="home" aria-label="Назад">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </button>
+        <div class="topbar-title-block">
+          <div class="ttl">Инференс</div>
+          <div class="sub" style="font-size:10px">
+            <span class="dot"></span>
+            <span id="infer-status-line">—</span>
+          </div>
+        </div>
+      </div>
+      <span id="infer-mode-badge" class="mode-badge gpu">—</span>
+    </header>
+
+    <div class="pane">
+      <div class="gpu-detect" id="gpu-detect">
+        <span class="dot cyan"></span>
+        <span>WebGPU: <b class="cyan">проверка...</b></span>
+      </div>
+
+      <div class="card">
+        <div class="ct">Устройство инференса</div>
+        <div class="dev-grid">
+          <button class="dev-btn gpu" data-action="set-device" data-dev="gpu">
+            <div class="dev-icon">🎮</div>
+            <div class="dev-name">GPU</div>
+            <div class="dev-sub">WebGPU<br>Максимум скорости</div>
+            <div class="dev-speed" id="gpu-speed">—</div>
+          </button>
+          <button class="dev-btn cpu" data-action="set-device" data-dev="cpu">
+            <div class="dev-icon">🔋</div>
+            <div class="dev-name">CPU</div>
+            <div class="dev-sub">WASM<br>Совместимость</div>
+            <div class="dev-speed" id="cpu-speed">—</div>
+          </button>
+        </div>
+        <div class="hint" id="infer-hint">GPU в разы быстрее, но требует WebGPU. CPU медленнее, но работает всегда.</div>
+      </div>
+
+      <div class="card glow">
+        <div class="ct">Длина контекста</div>
+        <div class="ctx-grid">
+          <button class="ctx-btn" data-action="set-ctx" data-ctx="2048">2K<small>быстро</small></button>
+          <button class="ctx-btn active" data-action="set-ctx" data-ctx="4096">4K<small>баланс</small></button>
+          <button class="ctx-btn" data-action="set-ctx" data-ctx="8192">8K<small>больше</small></button>
+          <button class="ctx-btn" data-action="set-ctx" data-ctx="16384">16K<small>макс</small></button>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <div class="row-head"><span>Своё значение</span><span class="val" id="ctx-val">4096</span></div>
+          <input type="range" id="sl-ctx-global" min="512" max="16384" step="512" value="4096">
+        </div>
+        <div class="ctx-info" id="ctx-info"></div>
+      </div>
+
+      <div class="card">
+        <div class="ct">Ожидаемая скорость</div>
+        <div class="speed-chart" id="speed-chart">
+          <div class="speed-bar"></div><div class="speed-bar"></div><div class="speed-bar"></div>
+          <div class="speed-bar"></div><div class="speed-bar"></div><div class="speed-bar"></div>
+          <div class="speed-bar"></div><div class="speed-bar"></div>
+        </div>
+        <div class="speed-readout">
+          <div>
+            <div class="speed-label">Текущий режим</div>
+            <div class="speed-val" id="speed-val">—<span class="u">tok/s</span></div>
+          </div>
+          <div style="text-align:right">
+            <div class="speed-label">Задержка</div>
+            <div class="speed-latency mono" id="latency-val">—</div>
+          </div>
+        </div>
+      </div>
+
+      <button class="pill em" data-action="test-inference">▶ Замерить скорость</button>
+
+      <div class="card">
+        <div class="ct">Совет</div>
+        <div class="hint">
+          Если приложение падает с <b>OOM</b> — уменьшите контекст на шаг (4K → 2K) или переключитесь на CPU. Если tok/s низкий — вернитесь на GPU с меньшим контекстом.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================
+       ЭКРАН 8 — ПАМЯТЬ
+       =================================================== -->
+  <section id="screen-memory" class="screen hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="ib" data-action="show-tab" data-tab="home" aria-label="Назад">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </button>
+        <div class="topbar-title-block">
+          <div class="ttl">Память</div>
+          <div class="sub" style="font-size:10px">
+            <span class="dot"></span>
+            <span id="mem-count-line">—</span>
+          </div>
+        </div>
+      </div>
+      <button class="ib acc" data-action="open-memory-sheet" aria-label="Добавить память">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+      </button>
+    </header>
+
+    <div class="pane" style="padding-top:12px">
+      <div class="filters">
+        <button class="mem-filter active" data-action="set-mem-filter" data-filter="all">Все</button>
+        <button class="mem-filter" data-action="set-mem-filter" data-filter="all-chats">Все чаты</button>
+        <button class="mem-filter" data-action="set-mem-filter" data-filter="chats">По чатам</button>
+        <button class="mem-filter" data-action="set-mem-filter" data-filter="fact">Факты</button>
+        <button class="mem-filter" data-action="set-mem-filter" data-filter="preference">Предпочтения</button>
+        <button class="mem-filter" data-action="set-mem-filter" data-filter="context">Контекст</button>
+      </div>
+      <div id="mem-list" class="mem-list"></div>
+      <button class="pill vi" data-action="open-memory-sheet">＋ Добавить память</button>
+    </div>
+  </section>
+
+  <!-- ===================================================
+       ЭКРАН 9 — ИСТОРИЯ
+       =================================================== -->
+  <section id="screen-history" class="screen hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="ib" data-action="show-tab" data-tab="home" aria-label="Назад">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </button>
+        <div class="topbar-title-block">
+          <div class="ttl">История</div>
+          <div class="sub" style="font-size:10px">
+            <span class="dot"></span>
+            <span id="hist-count-line">—</span>
+          </div>
+        </div>
+      </div>
+      <button class="ib" data-action="export-history" aria-label="Экспорт" style="color:var(--cyan)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+      </button>
+    </header>
+
+    <div class="pane" style="padding-top:12px">
+      <div class="filters">
+        <button class="mem-filter active" data-action="set-hist-filter" data-filter="all">Все</button>
+        <button class="mem-filter" data-action="set-hist-filter" data-filter="chat">Чаты</button>
+        <button class="mem-filter" data-action="set-hist-filter" data-filter="memory">Память</button>
+        <button class="mem-filter" data-action="set-hist-filter" data-filter="personality">Личности</button>
+        <button class="mem-filter" data-action="set-hist-filter" data-filter="group">Коллайдер</button>
+      </div>
+      <div id="hist-list" class="hist-list"></div>
+    </div>
+  </section>
+
+  <!-- ===================================================
+       BOTTOM SHEET — РЕДАКТИРОВАНИЕ ПАМЯТИ
+       =================================================== -->
+  <div id="mem-sheet" class="sheet hidden">
+    <div class="sheet-head">
+      <div class="sheet-title" id="mem-sheet-title">Новая память</div>
+      <button class="ib sheet-close" data-action="close-memory-sheet" aria-label="Закрыть">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="sheet-body">
+      <label class="field-label">
+        <span>Что запомнить</span>
+        <textarea class="field-textarea" id="mem-text" placeholder="Например: пользователь предпочитает ответы с цитатами" style="height:88px"></textarea>
+      </label>
+
+      <label class="field-label">
+        <span>Тип памяти</span>
+        <select class="field-select" id="mem-type">
+          <option value="fact">Факт</option>
+          <option value="preference">Предпочтение</option>
+          <option value="context">Контекст</option>
+        </select>
+      </label>
+
+      <div class="row">
+        <div class="row-head"><span>Область применения</span></div>
+        <div class="scope-row">
+          <button class="scope-btn active" data-action="set-mem-scope" data-scope="all">Все чаты</button>
+          <button class="scope-btn" data-action="set-mem-scope" data-scope="chats">Выбрать чаты</button>
+        </div>
+      </div>
+
+      <div id="mem-chat-list" class="chat-check-list hidden"></div>
+
+      <button class="pill em" data-action="save-memory">💾 Сохранить</button>
+      <button class="pill dg hidden" id="mem-delete-btn" data-action="delete-memory-from-sheet">🗑 Удалить</button>
+    </div>
+  </div>
+
+  <!-- ===================================================
+       BOTTOM SHEET — НАСТРОЙКИ ЧАТА
+       =================================================== -->
+  <div id="chat-sheet" class="sheet hidden">
+    <div class="sheet-head">
+      <div class="sheet-title">Настройки чата</div>
+      <button class="ib sheet-close" data-action="close-chat-sheet" aria-label="Закрыть">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="sheet-body">
+      <div class="sheet-info amber">
+        <div>
+          <div class="sheet-info-title">🧠 Память чата</div>
+          <div class="sheet-info-sub" id="chat-mem-count">—</div>
+        </div>
+        <button class="sheet-info-btn amber" data-action="open-memory">УПРАВЛЯТЬ</button>
+      </div>
+
+      <div class="sheet-info lime">
+        <div>
+          <div class="sheet-info-title">⚡ Инференс</div>
+          <div class="sheet-info-sub" id="chat-infer-info">—</div>
+        </div>
+        <button class="sheet-info-btn lime" data-action="open-inference">НАСТРОИТЬ</button>
+      </div>
+
+      <label class="field-label">
+        <span>Модель для этого чата</span>
+        <select class="field-select" id="chat-model-select"></select>
+      </label>
+
+      <div class="row">
+        <div class="row-head"><span>Temperature</span><span class="val" id="s-temp">0.70</span></div>
+        <input type="range" id="sl-temp" min="0" max="1.5" step="0.05" value="0.7">
+      </div>
+      <div class="row">
+        <div class="row-head"><span>Top-P</span><span class="val" id="s-topp">0.90</span></div>
+        <input type="range" id="sl-topp" min="0" max="1" step="0.05" value="0.9">
+      </div>
+      <div class="row">
+        <div class="row-head"><span>Top-K</span><span class="val" id="s-topk">40</span></div>
+        <input type="range" id="sl-topk" min="1" max="100" step="1" value="40">
+      </div>
+      <div class="row">
+        <div class="row-head"><span>Repeat penalty</span><span class="val" id="s-rep">1.10</span></div>
+        <input type="range" id="sl-rep" min="1" max="1.5" step="0.01" value="1.1">
+      </div>
+      <div class="row">
+        <div class="row-head"><span>Max tokens</span><span class="val" id="s-max">512</span></div>
+        <input type="range" id="sl-max" min="64" max="2048" step="64" value="512">
+      </div>
+
+      <button class="pill em" data-action="apply-chat-settings">💾 Применить</button>
+      <button class="pill vi" data-action="reset-chat-settings">↺ Сбросить</button>
+    </div>
+  </div>
+
+  <!-- ===================================================
+       НИЖНЯЯ НАВИГАЦИЯ
+       =================================================== -->
+  <nav id="nav">
+    <button class="tab active" data-action="show-tab" data-tab="home">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+      </svg>
+      <span>Чаты</span>
+    </button>
+    <button class="tab" data-action="show-tab" data-tab="profile">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+      </svg>
+      <span>Личности</span>
+    </button>
+    <button class="tab" data-action="show-tab" data-tab="settings">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+      <span>Настройки</span>
+    </button>
+  </nav>
+</div>
+
+<script type="module" src="js/shell.js"></script>
+</body>
+</html>
