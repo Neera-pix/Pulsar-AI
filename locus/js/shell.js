@@ -252,4 +252,29 @@ async function init() {
   renderChatList();
 }
 
-document.addEventListener('DOMContentLoaded', init);
+// Запуск
+async function init() {
+  try {
+    console.log("Запуск приложения...");
+    personas.init();
+    
+    // Если база данных тормозит, мы не ждем её бесконечно
+    memory.init().catch(e => console.warn('Ошибка памяти:', e)); 
+    
+    await engine.detect();
+    initEvents();
+    showTab('home');
+    renderChatList();
+    console.log("Приложение успешно запущено!");
+  } catch (err) {
+    console.error("Критическая ошибка при запуске:", err);
+    alert("Ошибка при запуске: " + err.message);
+  }
+}
+
+// Правильный запуск для модулей
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
