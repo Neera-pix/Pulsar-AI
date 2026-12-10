@@ -18,16 +18,15 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      # ШАГ, КОТОРЫЙ ИСПРАВЛЯЕТ ОШИБКУ:
+      # ИСПРАВЛЕНИЕ: Копируем файлы из папки locus
       - name: Prepare web directory
         run: |
           mkdir -p www
-          cp -r index.html css js assets manifest.json sw.js www/
+          cp -r locus/* www/
 
       - name: Add Android platform
         run: npx cap add android
 
-      # Создаем папку на всякий случай, чтобы избежать ошибки ENOENT
       - name: Ensure assets directory exists
         run: mkdir -p android/app/src/main/assets
 
