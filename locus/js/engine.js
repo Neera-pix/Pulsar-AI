@@ -1,7 +1,6 @@
 // =====================================================
 // PULSAR AI — Engine (Реальный инференс через wllama)
 // =====================================================
-import { Wllama } from 'https://esm.sh/@wllama/wllama@2.0.0';
 
 export const MODEL_CATALOG = []; // Убрали фейковый каталог, теперь грузим свои файлы
 
@@ -46,6 +45,25 @@ export const engine = {
     emit('loading', { progress: 0 });
 
     try {
+      // Загрузка реального GGUF файла
+async loadModel(file) {
+  if (STATE.loading) throw new Error('Модель уже загружается');
+  STATE.loading = true;
+  emit('loading', { progress: 0 });
+
+  try {
+    // Скачиваем движок wllama только сейчас, когда модель реально нужна
+    toast('Скачивание движка (около 5 МБ)...'); // можно добавить для наглядности
+    const module = await import('https://esm.sh/@wllama/wllama@2.0.0');
+    const Wllama = module.Wllama;
+
+    // Инициализация движка
+    const wllama = new Wllama({
+      'default': 'https://unpkg.com/@wllama/wllama@2.0.0/src/single-thread/wllama.wasm'
+    });
+
+    // Загружаем именно ваш файл с телефона
+    // ... дальше идет ваш код ...
       // Инициализация движка (WASM файлы подтянутся автоматически с CDN)
       const wllama = new Wllama({
         'default': 'https://unpkg.com/@wllama/wllama@2.0.0/src/single-thread/wllama.wasm'
