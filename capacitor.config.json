@@ -1,0 +1,6 @@
+{
+  "appId": "com.pulsarai.app",
+  "appName": "Pulsar AI",
+  "webDir": ".",
+  "bundledWebRuntime": false
+}
